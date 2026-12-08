@@ -1,0 +1,21 @@
+id,phase,test,status
+SYS-01,001-foundation,T01（期初部分）、T08、T09、T12、T13、T14,not_implemented
+UI-01,001-foundation,T01（期初部分）、T08、T09、T12、T13、T14,not_implemented
+ACC-01,001-foundation,T01（期初部分）、T08、T09、T12、T13、T14,not_implemented
+FIN-01,002-finance-tasks,T01–T07; T13–T14,not_implemented
+FIN-02,002-finance-tasks,T01–T07; T13–T14,not_implemented
+IMP-01,002-finance-tasks,T01–T07; T13–T14,not_implemented
+TASK-01,002-finance-tasks,T01–T07; T13–T14,not_implemented
+CAL-01,002-finance-tasks,T01–T07; T13–T14,not_implemented
+CC-01,003-financial-planning,T03; T05; T06; T10; T11,not_implemented
+INV-01,003-financial-planning,T03; T05; T06; T10; T11,not_implemented
+INV-02,003-financial-planning,T03; T05; T06; T10; T11,not_implemented
+AST-01,003-financial-planning,T03; T05; T06; T10; T11,not_implemented
+LOAN-01,003-financial-planning,T03; T05; T06; T10; T11,not_implemented
+HF-01,003-financial-planning,T03; T05; T06; T10; T11,not_implemented
+SUB-01,004-life,T06; T07; T13; T14,not_implemented
+TAX-01,004-life,T06; T07; T13; T14,not_implemented
+CAR-01,004-life,T06; T07; T13; T14,not_implemented
+HEALTH-01,004-life,T06; T07; T13; T14,not_implemented
+AUTO-01,005-automation,T06; T11; T14,not_implemented
+AI-01,005-automation,T06; T11; T14,not_implemented

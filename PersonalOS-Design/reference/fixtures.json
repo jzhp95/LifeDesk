@@ -1,0 +1,53 @@
+{
+  "note": "Synthetic examples; no personal data",
+  "cases": [
+    {
+      "id": "T01",
+      "opening": 100000,
+      "income": 20000,
+      "expense": 10000,
+      "expected": {
+        "balance": 110000,
+        "income": 20000,
+        "expense": 10000
+      }
+    },
+    {
+      "id": "T02",
+      "transfer": 30000,
+      "expected": {
+        "net_change": 0,
+        "income": 0,
+        "expense": 0
+      }
+    },
+    {
+      "id": "T03",
+      "card_purchase": 20000,
+      "card_payment": 20000,
+      "expected": {
+        "liability": 0,
+        "expense": 20000
+      }
+    },
+    {
+      "id": "T07",
+      "start": "2028-01-31",
+      "rule": "monthly_anchor_last_valid",
+      "expected": [
+        "2028-02-29",
+        "2028-03-31"
+      ]
+    },
+    {
+      "id": "T10",
+      "principal_minor": 120000,
+      "months": 12,
+      "annual_rate": "0",
+      "expected": {
+        "payment_minor": 10000,
+        "final_balance": 0
+      }
+    }
+  ]
+}

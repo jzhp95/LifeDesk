@@ -1,0 +1,47 @@
+{
+  "light": {
+    "bg": "#f6f8fb",
+    "sidebar": "#ffffff",
+    "card": "#ffffff",
+    "text": "#182336",
+    "muted": "#66758a",
+    "line": "#e5eaf1",
+    "primary": "#345be7",
+    "primarySoft": "#eef2ff",
+    "positive": "#16815b",
+    "negative": "#c24143"
+  },
+  "dark": {
+    "bg": "#111723",
+    "sidebar": "#171f2d",
+    "card": "#1b2433",
+    "text": "#e8eef8",
+    "muted": "#a0adc2",
+    "line": "#303c50",
+    "primary": "#90a6ff",
+    "primarySoft": "#293859",
+    "positive": "#66d6a1",
+    "negative": "#ff9898"
+  },
+  "font": {
+    "family": "Segoe UI, Microsoft YaHei UI, PingFang SC, sans-serif",
+    "body": 14,
+    "caption": 12,
+    "heading": 28
+  },
+  "layout": {
+    "sidebar": 224,
+    "collapsed": 64,
+    "padding": 28,
+    "gap": 16,
+    "radius": 12,
+    "baseline": [
+      1440,
+      900
+    ],
+    "min": [
+      960,
+      640
+    ]
+  }
+}

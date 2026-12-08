@@ -1,0 +1,46 @@
+-- Design reference only: split into reviewed migrations before production.
+PRAGMA foreign_keys=ON;
+BEGIN;
+CREATE TABLE settings(key TEXT PRIMARY KEY,value_json TEXT NOT NULL);
+CREATE TABLE accounts(id TEXT PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('asset','liability','income','expense','equity')),subtype TEXT NOT NULL,currency TEXT NOT NULL CHECK(length(currency)=3),archived_at TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE categories(id TEXT PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL CHECK(kind IN ('income','expense')),parent_id TEXT REFERENCES categories(id),archived_at TEXT);
+CREATE TABLE journal_entries(id TEXT PRIMARY KEY,kind TEXT NOT NULL,occurred_on TEXT NOT NULL,note TEXT,category_id TEXT REFERENCES categories(id),status TEXT NOT NULL CHECK(status IN ('draft','posted','void')),source_key TEXT UNIQUE,reversal_of TEXT REFERENCES journal_entries(id),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE postings(id TEXT PRIMARY KEY,entry_id TEXT NOT NULL REFERENCES journal_entries(id),account_id TEXT NOT NULL REFERENCES accounts(id),amount_minor INTEGER NOT NULL CHECK(typeof(amount_minor)='integer' AND amount_minor<>0));
+CREATE INDEX ix_postings_account ON postings(account_id,entry_id);
+CREATE INDEX ix_journal_date ON journal_entries(occurred_on,status);
+CREATE TABLE tags(id TEXT PRIMARY KEY,name TEXT NOT NULL UNIQUE);
+CREATE TABLE entry_tags(entry_id TEXT REFERENCES journal_entries(id),tag_id TEXT REFERENCES tags(id),PRIMARY KEY(entry_id,tag_id));
+CREATE TABLE budgets(id TEXT PRIMARY KEY,category_id TEXT NOT NULL REFERENCES categories(id),period_start TEXT NOT NULL,period_end TEXT NOT NULL,currency TEXT NOT NULL,limit_minor INTEGER NOT NULL CHECK(limit_minor>=0),UNIQUE(category_id,period_start,period_end,currency));
+CREATE TABLE credit_cards(id TEXT PRIMARY KEY,account_id TEXT NOT NULL UNIQUE REFERENCES accounts(id),issuer TEXT NOT NULL,last4 TEXT CHECK(last4 IS NULL OR length(last4)=4),limit_minor INTEGER NOT NULL CHECK(limit_minor>=0),temporary_limit_minor INTEGER,temporary_until TEXT,billing_day INTEGER CHECK(billing_day BETWEEN 1 AND 31),due_day INTEGER CHECK(due_day BETWEEN 1 AND 31),annual_fee_minor INTEGER,waiver_rule TEXT);
+CREATE TABLE card_statements(id TEXT PRIMARY KEY,card_id TEXT NOT NULL REFERENCES credit_cards(id),period_start TEXT NOT NULL,period_end TEXT NOT NULL,due_on TEXT NOT NULL,total_minor INTEGER NOT NULL,status TEXT NOT NULL,UNIQUE(card_id,period_end));
+CREATE TABLE card_payments(statement_id TEXT REFERENCES card_statements(id),entry_id TEXT REFERENCES journal_entries(id),amount_minor INTEGER NOT NULL CHECK(amount_minor>0),PRIMARY KEY(statement_id,entry_id));
+CREATE TABLE instruments(id TEXT PRIMARY KEY,code TEXT,name TEXT NOT NULL,kind TEXT NOT NULL,currency TEXT NOT NULL,UNIQUE(code,kind));
+CREATE TABLE investment_trades(id TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES accounts(id),instrument_id TEXT NOT NULL REFERENCES instruments(id),kind TEXT NOT NULL,trade_on TEXT NOT NULL,quantity_decimal TEXT NOT NULL,price_decimal TEXT NOT NULL,amount_minor INTEGER NOT NULL,fee_minor INTEGER NOT NULL DEFAULT 0,entry_id TEXT UNIQUE REFERENCES journal_entries(id));
+CREATE INDEX ix_trade_holdings ON investment_trades(account_id,instrument_id,trade_on);
+CREATE TABLE quotes(instrument_id TEXT REFERENCES instruments(id),quoted_on TEXT NOT NULL,source TEXT NOT NULL,price_decimal TEXT NOT NULL,fetched_at TEXT,PRIMARY KEY(instrument_id,quoted_on,source));
+CREATE TABLE investment_plans(id TEXT PRIMARY KEY,account_id TEXT REFERENCES accounts(id),instrument_id TEXT REFERENCES instruments(id),amount_minor INTEGER NOT NULL CHECK(amount_minor>0),rule_json TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE plan_executions(id TEXT PRIMARY KEY,plan_id TEXT REFERENCES investment_plans(id),occurrence_key TEXT NOT NULL,trade_id TEXT REFERENCES investment_trades(id),status TEXT NOT NULL,UNIQUE(plan_id,occurrence_key));
+CREATE TABLE assets(id TEXT PRIMARY KEY,name TEXT NOT NULL,kind TEXT NOT NULL,currency TEXT NOT NULL,linked_account_id TEXT UNIQUE REFERENCES accounts(id),archived_at TEXT);
+CREATE TABLE valuations(asset_id TEXT REFERENCES assets(id),valued_on TEXT NOT NULL,amount_minor INTEGER NOT NULL,source TEXT,PRIMARY KEY(asset_id,valued_on));
+CREATE TABLE loans(id TEXT PRIMARY KEY,name TEXT NOT NULL,account_id TEXT NOT NULL UNIQUE REFERENCES accounts(id),asset_id TEXT REFERENCES assets(id),principal_minor INTEGER NOT NULL CHECK(principal_minor>0),annual_rate_decimal TEXT NOT NULL,months INTEGER NOT NULL CHECK(months>0),method TEXT NOT NULL CHECK(method IN ('equal_principal','equal_payment')),start_on TEXT NOT NULL);
+CREATE TABLE loan_rate_changes(id TEXT PRIMARY KEY,loan_id TEXT REFERENCES loans(id),effective_on TEXT NOT NULL,annual_rate_decimal TEXT NOT NULL,UNIQUE(loan_id,effective_on));
+CREATE TABLE loan_payments(id TEXT PRIMARY KEY,loan_id TEXT REFERENCES loans(id),paid_on TEXT NOT NULL,principal_minor INTEGER NOT NULL,interest_minor INTEGER NOT NULL,fee_minor INTEGER NOT NULL DEFAULT 0,entry_id TEXT UNIQUE REFERENCES journal_entries(id));
+CREATE TABLE housing_events(id TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES accounts(id),kind TEXT NOT NULL,occurred_on TEXT NOT NULL,amount_minor INTEGER NOT NULL,entry_id TEXT UNIQUE REFERENCES journal_entries(id));
+CREATE TABLE tasks(id TEXT PRIMARY KEY,title TEXT NOT NULL,parent_id TEXT REFERENCES tasks(id),priority TEXT NOT NULL DEFAULT 'normal',due_on TEXT,status TEXT NOT NULL DEFAULT 'open',recurrence_json TEXT,completed_at TEXT,archived_at TEXT);
+CREATE TABLE reminders(id TEXT PRIMARY KEY,source_type TEXT NOT NULL,source_id TEXT NOT NULL,occurrence_key TEXT NOT NULL,due_at TEXT NOT NULL,title TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',UNIQUE(source_type,source_id,occurrence_key));
+CREATE INDEX ix_reminders_due ON reminders(status,due_at);
+CREATE TABLE subscriptions(id TEXT PRIMARY KEY,name TEXT NOT NULL,currency TEXT NOT NULL,amount_minor INTEGER NOT NULL CHECK(amount_minor>=0),rule_json TEXT NOT NULL,next_on TEXT NOT NULL,auto_renew INTEGER NOT NULL DEFAULT 0,active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE tax_records(id TEXT PRIMARY KEY,tax_year INTEGER NOT NULL,tax_month INTEGER CHECK(tax_month BETWEEN 1 AND 12),kind TEXT NOT NULL,amount_minor INTEGER NOT NULL,note TEXT);
+CREATE TABLE tax_policies(tax_year INTEGER NOT NULL,region TEXT NOT NULL,version TEXT NOT NULL,policy_json TEXT NOT NULL,source TEXT,PRIMARY KEY(tax_year,region,version));
+CREATE TABLE vehicles(id TEXT PRIMARY KEY,name TEXT NOT NULL,asset_id TEXT UNIQUE REFERENCES assets(id),archived_at TEXT);
+CREATE TABLE vehicle_events(id TEXT PRIMARY KEY,vehicle_id TEXT REFERENCES vehicles(id),kind TEXT NOT NULL,occurred_on TEXT NOT NULL,odometer_km_decimal TEXT,liters_decimal TEXT,cost_minor INTEGER,entry_id TEXT UNIQUE REFERENCES journal_entries(id),next_due_on TEXT);
+CREATE TABLE health_metrics(id TEXT PRIMARY KEY,name TEXT NOT NULL,unit TEXT NOT NULL);
+CREATE TABLE health_records(id TEXT PRIMARY KEY,metric_id TEXT REFERENCES health_metrics(id),recorded_at TEXT NOT NULL,value_decimal TEXT NOT NULL,note TEXT);
+CREATE TABLE exchange_rates(base_currency TEXT NOT NULL,quote_currency TEXT NOT NULL,quoted_on TEXT NOT NULL,rate_decimal TEXT NOT NULL,source TEXT,PRIMARY KEY(base_currency,quote_currency,quoted_on));
+CREATE TABLE net_worth_snapshots(id TEXT PRIMARY KEY,valued_on TEXT NOT NULL,base_currency TEXT NOT NULL,assets_minor INTEGER NOT NULL,liabilities_minor INTEGER NOT NULL,coverage_json TEXT NOT NULL,UNIQUE(valued_on,base_currency));
+CREATE TABLE attachments(id TEXT PRIMARY KEY,owner_type TEXT NOT NULL,owner_id TEXT NOT NULL,relative_path TEXT NOT NULL UNIQUE,sha256 TEXT NOT NULL,size_bytes INTEGER NOT NULL CHECK(size_bytes>=0));
+CREATE TABLE job_runs(id TEXT PRIMARY KEY,job_name TEXT NOT NULL,occurrence_key TEXT NOT NULL,status TEXT NOT NULL,started_at TEXT,finished_at TEXT,error_code TEXT,UNIQUE(job_name,occurrence_key));
+CREATE TABLE audit_events(id TEXT PRIMARY KEY,action TEXT NOT NULL,entity_type TEXT,entity_id TEXT,occurred_at TEXT NOT NULL,metadata_json TEXT);
+COMMIT;
+-- Invariants enforced by Rust use cases: balanced posted journals by currency,
+-- valid Decimal strings, immutable postings, source links, time semantics, no double count.
