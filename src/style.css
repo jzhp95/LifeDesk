@@ -1,0 +1,12 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+
+html,
+body,
+#app {
+  margin: 0;
+  min-height: 100%;
+  font-family: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  background-color: var(--pos-bg);
+  color: var(--pos-text);
+}
