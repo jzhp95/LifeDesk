@@ -1,6 +1,9 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router';
 import DashboardPage from '@/features/dashboard/DashboardPage.vue';
 import AccountsPage from '@/features/accounts/AccountsPage.vue';
+import FinancePage from '@/features/finance/FinancePage.vue';
+import TasksPage from '@/features/tasks/TasksPage.vue';
+import CalendarPage from '@/features/calendar/CalendarPage.vue';
 import SettingsPage from '@/features/settings/SettingsPage.vue';
 import PlaceholderPage from '@/shared/components/PlaceholderPage.vue';
 
@@ -8,12 +11,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/', name: 'dashboard', component: DashboardPage },
   { path: '/accounts', name: 'accounts', component: AccountsPage },
   { path: '/settings', name: 'settings', component: SettingsPage },
-  {
-    path: '/finance',
-    name: 'finance',
-    component: PlaceholderPage,
-    props: { title: '财务', version: 'v0.2', description: '复式记账收支、转账、预算与导入导出' },
-  },
+  { path: '/finance', name: 'finance', component: FinancePage },
   {
     path: '/cards',
     name: 'cards',
@@ -44,18 +42,8 @@ const routes: RouteRecordRaw[] = [
     component: PlaceholderPage,
     props: { title: '公积金', version: 'v0.3', description: '缴存、提取、结息与周期计划' },
   },
-  {
-    path: '/tasks',
-    name: 'tasks',
-    component: PlaceholderPage,
-    props: { title: '待办', version: 'v0.2', description: '优先级、子任务、截止提醒与重复任务' },
-  },
-  {
-    path: '/calendar',
-    name: 'calendar',
-    component: PlaceholderPage,
-    props: { title: '日历', version: 'v0.2', description: '月/周视图与跨模块事项聚合' },
-  },
+  { path: '/tasks', name: 'tasks', component: TasksPage },
+  { path: '/calendar', name: 'calendar', component: CalendarPage },
   {
     path: '/subscriptions',
     name: 'subscriptions',

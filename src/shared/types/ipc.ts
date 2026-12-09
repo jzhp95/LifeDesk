@@ -79,6 +79,147 @@ export interface BackupSummaryDto {
   attachmentsCount: number;
 }
 
+export type CategoryKind = 'income' | 'expense';
+
+export interface CategoryDto {
+  id: string;
+  name: string;
+  kind: CategoryKind;
+  parentId: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+}
+
+export type TransactionKind = 'income' | 'expense' | 'transfer';
+
+export interface JournalEntryDto {
+  id: string;
+  kind: string;
+  occurredOn: string;
+  note: string | null;
+  categoryId: string | null;
+  categoryName: string | null;
+  status: string;
+  sourceKey: string | null;
+  reversalOf: string | null;
+  currency: string;
+  amountMinor: number;
+  accountId: string;
+  accountName: string;
+  counterpartyAccountId: string | null;
+  counterpartyAccountName: string | null;
+  tags: string[];
+  createdAt: string;
+}
+
+export interface MonthlyFinanceSummaryDto {
+  yearMonth: string;
+  currency: string;
+  incomeMinor: number;
+  expenseMinor: number;
+  surplusMinor: number;
+  entryCount: number;
+}
+
+export interface BudgetStatusDto {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  periodStart: string;
+  periodEnd: string;
+  currency: string;
+  limitMinor: number;
+  spentMinor: number;
+  remainingMinor: number;
+  overspentMinor: number;
+}
+
+export interface ImportColumnMapping {
+  dateCol: number;
+  kindCol: number;
+  amountCol: number;
+  categoryCol?: number;
+  noteCol?: number;
+}
+
+export interface ImportRowError {
+  rowNumber: number;
+  field: string;
+  message: string;
+}
+
+export interface ParsedImportRow {
+  rowNumber: number;
+  occurredOn: string;
+  kind: string;
+  amountMinor: number;
+  categoryName: string;
+  note: string | null;
+  sourceKey: string;
+}
+
+export interface ImportPreviewDto {
+  headers: string[];
+  totalRows: number;
+  validRows: ParsedImportRow[];
+  errorRows: ImportRowError[];
+}
+
+export interface ImportCommitResultDto {
+  insertedCount: number;
+  skippedCount: number;
+}
+
+export interface ExportResultDto {
+  filePath: string;
+  recordCount: number;
+}
+
+export type TaskPriority = 'low' | 'normal' | 'high' | 'urgent';
+export type RecurrenceFreq = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+export interface RecurrenceRule {
+  freq: RecurrenceFreq;
+  interval: number;
+  anchorDay?: number;
+}
+
+export interface TaskDto {
+  id: string;
+  title: string;
+  parentId: string | null;
+  priority: TaskPriority;
+  dueOn: string | null;
+  status: 'open' | 'done';
+  recurrence: RecurrenceRule | null;
+  completedAt: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReminderDto {
+  id: string;
+  sourceType: string;
+  sourceId: string;
+  occurrenceKey: string;
+  dueAt: string;
+  title: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface CalendarItemDto {
+  id: string;
+  date: string;
+  sourceType: 'task' | 'finance';
+  sourceId: string;
+  title: string;
+  status: string;
+  route: string;
+  meta: string | null;
+}
+
 function normalizeError(err: unknown): IpcRequestError {
   if (typeof err === 'object' && err !== null && 'code' in err && 'message' in err) {
     const e = err as IpcError;

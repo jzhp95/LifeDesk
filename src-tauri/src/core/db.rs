@@ -59,5 +59,11 @@ mod tests {
         .execute(&pool2)
         .await;
         assert!(fk_err.is_err());
+
+        // Verify v0.2 tables exist and accept valid category row
+        sqlx::query("INSERT INTO categories (id, name, kind) VALUES ('cat1', '餐饮', 'expense')")
+            .execute(&pool2)
+            .await
+            .expect("categories table ready");
     }
 }

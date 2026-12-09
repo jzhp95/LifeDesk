@@ -1,51 +1,90 @@
 <script setup lang="ts">
-import { onMounted, computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { NButton, NCard, NEmpty, NTag } from 'naive-ui';
 import { Wallet, ArrowUpRight, PiggyBank, Receipt } from 'lucide-vue-next';
 import { useAccountsStore } from '@/features/accounts/store';
+import { useFinanceStore } from '@/features/finance/store';
+import { useSettingsStore } from '@/features/settings/store';
+import { useTasksStore } from '@/features/tasks/store';
+import { formatMinorToDisplay } from '@/shared/utils/money';
 
 const router = useRouter();
 const accountsStore = useAccountsStore();
+const financeStore = useFinanceStore();
+const settingsStore = useSettingsStore();
+const tasksStore = useTasksStore();
 
-onMounted(() => {
-  void accountsStore.load();
+const currentYm = new Date().toISOString().slice(0, 7);
+
+onMounted(async () => {
+  await settingsStore.load();
+  await Promise.all([
+    accountsStore.load(),
+    financeStore.loadAll(currentYm, settingsStore.settings.baseCurrency || 'CNY'),
+    tasksStore.load(),
+  ]);
 });
 
 const activeAccountsCount = computed(
   () => accountsStore.items.filter((a) => !a.archivedAt).length,
 );
 
-const metricCards = computed(() => [
-  {
-    key: 'netWorth',
-    title: '净资产',
-    value: '未录入',
-    hint: activeAccountsCount.value > 0 ? `已接入 ${activeAccountsCount.value} 个账户，待 v0.3 净资产快照` : '暂无账户数据',
-    icon: Wallet,
-  },
-  {
-    key: 'monthlySurplus',
-    title: '本月结余',
-    value: '未录入',
-    hint: '记账流水将于 v0.2 启用',
-    icon: PiggyBank,
-  },
-  {
-    key: 'investmentReturn',
-    title: '投资收益',
-    value: '未录入',
-    hint: '投资模块将于 v0.3 启用',
-    icon: ArrowUpRight,
-  },
-  {
-    key: 'monthlyExpense',
-    title: '本月支出',
-    value: '未录入',
-    hint: '记账流水将于 v0.2 启用',
-    icon: Receipt,
-  },
-]);
+const hasMonthlyEntries = computed(
+  () => (financeStore.monthlySummary?.entryCount ?? 0) > 0,
+);
+
+const openTasks = computed(() =>
+  tasksStore.tasks.filter((t) => t.status === 'open' && !t.archivedAt).slice(0, 5),
+);
+
+const recentEntries = computed(() => financeStore.entries.slice(0, 5));
+
+const metricCards = computed(() => {
+  const summary = financeStore.monthlySummary;
+  const cur = summary?.currency ?? 'CNY';
+  return [
+    {
+      key: 'netWorth',
+      title: '净资产',
+      value: '未录入',
+      hint:
+        activeAccountsCount.value > 0
+          ? `已接入 ${activeAccountsCount.value} 个账户，待 v0.3 净资产快照`
+          : '暂无账户数据',
+      icon: Wallet,
+    },
+    {
+      key: 'monthlySurplus',
+      title: '本月结余',
+      value: hasMonthlyEntries.value && summary
+        ? formatMinorToDisplay(summary.surplusMinor, cur)
+        : '未录入',
+      hint: hasMonthlyEntries.value && summary
+        ? `本月收入 ${formatMinorToDisplay(summary.incomeMinor, cur)}`
+        : '暂无本月记账数据',
+      icon: PiggyBank,
+    },
+    {
+      key: 'investmentReturn',
+      title: '投资收益',
+      value: '未录入',
+      hint: '投资模块将于 v0.3 启用',
+      icon: ArrowUpRight,
+    },
+    {
+      key: 'monthlyExpense',
+      title: '本月支出',
+      value: hasMonthlyEntries.value && summary
+        ? formatMinorToDisplay(summary.expenseMinor, cur)
+        : '未录入',
+      hint: hasMonthlyEntries.value
+        ? '已扣除退款与冲正（不含内部转账）'
+        : '暂无本月支出记录',
+      icon: Receipt,
+    },
+  ];
+});
 </script>
 
 <template>
@@ -56,12 +95,13 @@ const metricCards = computed(() => [
           总览
         </h1>
         <p class="mt-1 text-xs" style="color: var(--pos-muted)">
-          个人本地数据工作台 · 基础平台 v0.1（未录入数据时不以 0 伪造统计）
+          个人本地数据工作台 · v0.2（未录入数据时不以 0 伪造统计）
         </p>
       </div>
-      <NButton type="primary" @click="router.push('/accounts')">
-        管理账户
-      </NButton>
+      <div class="flex gap-2">
+        <NButton @click="router.push('/finance')">记一笔</NButton>
+        <NButton type="primary" @click="router.push('/accounts')">管理账户</NButton>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -109,17 +149,48 @@ const metricCards = computed(() => [
         <template #header-extra>
           <NTag size="small" :bordered="false">未录入</NTag>
         </template>
-        <NEmpty description="录入账户并启用多模块后将按币种与资产类别展示构成" />
+        <NEmpty description="录入资产估值并启用多模块后将按币种与资产类别展示构成" />
       </NCard>
     </div>
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <NCard title="近期事项" size="medium">
-        <NEmpty description="待办与提醒模块将在 v0.2 版本提供" />
+        <template #header-extra>
+          <NButton text size="small" @click="router.push('/tasks')">查看全部</NButton>
+        </template>
+        <NEmpty v-if="openTasks.length === 0" description="暂无待办事项" />
+        <div v-else class="space-y-2">
+          <div
+            v-for="t in openTasks"
+            :key="t.id"
+            class="flex items-center justify-between text-sm"
+          >
+            <span class="truncate">{{ t.title }}</span>
+            <span class="text-xs" style="color: var(--pos-muted)">{{ t.dueOn ?? '无截止日' }}</span>
+          </div>
+        </div>
       </NCard>
 
       <NCard title="最近交易" size="medium">
-        <NEmpty description="复式记账流水将在 v0.2 版本提供" />
+        <template #header-extra>
+          <NButton text size="small" @click="router.push('/finance')">查看流水</NButton>
+        </template>
+        <NEmpty v-if="recentEntries.length === 0" description="暂无记账流水" />
+        <div v-else class="space-y-2">
+          <div
+            v-for="e in recentEntries"
+            :key="e.id"
+            class="flex items-center justify-between text-sm"
+          >
+            <span class="truncate">
+              {{ e.occurredOn }} · {{ e.categoryName ?? e.kind }}
+              <span v-if="e.note" style="color: var(--pos-muted)">({{ e.note }})</span>
+            </span>
+            <span class="font-mono tabular-nums font-medium">
+              {{ formatMinorToDisplay(e.amountMinor, e.currency) }}
+            </span>
+          </div>
+        </div>
       </NCard>
     </div>
   </div>
