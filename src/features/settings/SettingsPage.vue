@@ -12,12 +12,19 @@ import {
   NRadioButton,
   NRadioGroup,
   NSpace,
+  NSwitch,
   NTag,
   useMessage,
   type DataTableColumns,
 } from 'naive-ui';
 import { useSettingsStore } from './store';
-import type { BackupSummaryDto, ThemeMode } from '@/shared/types/ipc';
+import {
+  invokeCommand,
+  type AutomationStatusDto,
+  type BackupSummaryDto,
+  type ReadonlyReportDto,
+  type ThemeMode,
+} from '@/shared/types/ipc';
 
 const message = useMessage();
 const settingsStore = useSettingsStore();
@@ -35,6 +42,8 @@ const form = reactive<{
 const saving = ref(false);
 const restoreTarget = ref<BackupSummaryDto | null>(null);
 const restoreConfirmText = ref('');
+const automationStatus = ref<AutomationStatusDto>({ networkEnabled: false, recentJobs: [] });
+const readonlyReport = ref<ReadonlyReportDto | null>(null);
 
 watch(
   () => settingsStore.settings,
@@ -49,7 +58,29 @@ watch(
 onMounted(async () => {
   await settingsStore.load();
   await settingsStore.loadBackups();
+  automationStatus.value = await invokeCommand<AutomationStatusDto>('get_automation_status');
 });
+
+async function handleToggleNetwork(enabled: boolean): Promise<void> {
+  try {
+    const res = await invokeCommand<boolean>('set_network_enabled', { enabled });
+    automationStatus.value.networkEnabled = res;
+    message.success(res ? '已启用可选联网能力' : '已禁用联网，应用保持纯离线运行');
+  } catch (err) {
+    message.error(err instanceof Error ? err.message : '更新联网设置失败');
+  }
+}
+
+async function handleGenerateReport(): Promise<void> {
+  try {
+    readonlyReport.value = await invokeCommand<ReadonlyReportDto>('generate_readonly_report', {
+      yearMonth: new Date().toISOString().slice(0, 7),
+      currency: settingsStore.settings.baseCurrency || 'CNY',
+    });
+  } catch (err) {
+    message.error(err instanceof Error ? err.message : '生成只读报告失败');
+  }
+}
 
 async function handleSaveSettings(): Promise<void> {
   saving.value = true;
@@ -209,6 +240,35 @@ const backupColumns = computed<DataTableColumns<BackupSummaryDto>>(() => [
         />
       </NCard>
     </div>
+
+    <NCard title="可选自动化与只读分析边界 (v0.5)" size="medium">
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-medium">允许可选联网功能（默认关闭）</div>
+            <div class="text-xs" style="color: var(--pos-muted)">
+              关闭时所有核心功能纯离线运行；外部行情失败不会覆盖已有有效行情。
+            </div>
+          </div>
+          <NSwitch
+            :value="automationStatus.networkEnabled"
+            @update:value="handleToggleNetwork"
+          />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <NButton size="small" secondary @click="handleGenerateReport">
+            生成本月只读摘要报告
+          </NButton>
+        </div>
+
+        <pre
+          v-if="readonlyReport"
+          class="overflow-x-auto rounded-lg p-3 text-xs"
+          style="background: var(--pos-bg); border: 1px solid var(--pos-line)"
+        >{{ readonlyReport.markdown }}</pre>
+      </div>
+    </NCard>
 
     <NModal
       :show="restoreTarget !== null"

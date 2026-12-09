@@ -1,6 +1,17 @@
 pub mod accounts;
+pub mod ai;
+pub mod assets;
+pub mod automation;
 pub mod budgets;
+pub mod cards;
 pub mod finance;
+pub mod health;
+pub mod housing;
 pub mod imports;
+pub mod investments;
+pub mod loans;
 pub mod settings;
+pub mod subscriptions;
 pub mod tasks;
+pub mod tax;
+pub mod vehicles;

@@ -36,6 +36,7 @@ describe('DashboardPage empty state', () => {
       routes: [
         { path: '/', component: DashboardPage },
         { path: '/accounts', component: { template: '<div />' } },
+        { path: '/assets', component: { template: '<div />' } },
         { path: '/finance', component: { template: '<div />' } },
         { path: '/tasks', component: { template: '<div />' } },
       ],

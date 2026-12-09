@@ -60,10 +60,25 @@ mod tests {
         .await;
         assert!(fk_err.is_err());
 
-        // Verify v0.2 tables exist and accept valid category row
+        // Verify v0.2 & v0.3 tables exist
         sqlx::query("INSERT INTO categories (id, name, kind) VALUES ('cat1', '餐饮', 'expense')")
             .execute(&pool2)
             .await
             .expect("categories table ready");
+        let loan_table: (i64,) = sqlx::query_as(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='credit_cards'",
+        )
+        .fetch_one(&pool2)
+        .await
+        .expect("credit_cards table exists");
+        assert_eq!(loan_table.0, 1);
+
+        let sub_table: (i64,) = sqlx::query_as(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='subscriptions'",
+        )
+        .fetch_one(&pool2)
+        .await
+        .expect("subscriptions table exists");
+        assert_eq!(sub_table.0, 1);
     }
 }
